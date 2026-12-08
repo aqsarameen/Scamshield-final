@@ -68,3 +68,52 @@ void        showHistory();
 bool        readLine(char* buffer, int size);
 void        scanAndShow(const char* message);
 void        showHowItWorks();
+
+// ============================================================
+// SECTION 2: Keyword database  
+// ============================================================
+// Each entry is: {"word or phrase", danger points, category}
+// Categories: 0 Prize  1 Urgency  2 Banking/Impersonation  3 Money  4 Click/Link
+// Roman Urdu words are included for local scams.
+const Keyword KEYWORDS[] = {
+    // 0: Prize / Lottery
+    {"congratulations", 4, 0}, {"you have won", 10, 0}, {"you won", 9, 0},
+    {"winner", 7, 0}, {"lottery", 8, 0}, {"jackpot", 8, 0}, {"prize", 6, 0},
+    {"lucky draw", 8, 0}, {"free gift", 7, 0}, {"reward", 4, 0},
+    {"claim your", 5, 0}, {"inaam", 9, 0}, {"jeet gaye", 8, 0}, {"mubarak ho", 6, 0},
+
+    // 1: Urgency / Threat
+    {"urgent", 5, 1}, {"urgently", 5, 1}, {"immediately", 4, 1}, {"act now", 6, 1},
+    {"expires today", 6, 1}, {"within 24 hours", 7, 1}, {"final warning", 7, 1},
+    {"last chance", 5, 1}, {"suspended", 6, 1}, {"blocked", 5, 1}, {"locked", 5, 1},
+    {"legal action", 7, 1}, {"arrested", 6, 1}, {"foran", 5, 1}, {"jaldi", 4, 1},
+    {"account band", 7, 1},
+
+    // 2: Banking / Impersonation
+    {"verify", 8, 2}, {"password", 5, 2}, {"otp", 8, 2}, {"your pin", 7, 2},
+    {"cvv", 9, 2}, {"card number", 8, 2}, {"bank account", 4, 2}, {"your account", 3, 2},
+    {"login", 4, 2}, {"cnic", 6, 2}, {"kyc", 7, 2}, {"security alert", 5, 2},
+    {"unusual activity", 6, 2}, {"apna otp", 9, 2}, {"dear customer", 6, 2},
+    {"bisp", 7, 2},
+
+    // 3: Money Request
+    {"send money", 8, 3}, {"processing fee", 8, 3}, {"registration fee", 8, 3},
+    {"western union", 8, 3}, {"bitcoin", 7, 3}, {"double your money", 10, 3},
+    {"guaranteed returns", 9, 3}, {"easy money", 8, 3}, {"work from home", 5, 3},
+    {"gift card", 7, 3}, {"loan approved", 7, 3}, {"pay now", 5, 3},
+    {"paisay bhejain", 8, 3}, {"ghar baithe", 6, 3},
+
+    // 4: Click / Link
+    {"click here", 6, 4}, {"click the link", 6, 4}, {"download now", 5, 4},
+    {"open attachment", 6, 4}, {"follow the link", 5, 4}, {"apk", 7, 4},
+    {"click karein", 6, 4}
+};
+const int KEYWORD_COUNT = sizeof(KEYWORDS) / sizeof(KEYWORDS[0]);
+
+// Parts of a web address that make a link risky (searched anywhere in the text)
+const Keyword LINK_MARKERS[] = {
+    {"http://", 10, 4}, {"https://", 5, 4}, {"www.", 5, 4},
+    {"bit.ly", 15, 4}, {"tinyurl", 15, 4},
+    {".xyz", 10, 4}, {".top", 10, 4}, {".click", 10, 4}, {".tk", 10, 4}
+};
+const int LINK_MARKER_COUNT = sizeof(LINK_MARKERS) / sizeof(LINK_MARKERS[0]);
