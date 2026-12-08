@@ -193,3 +193,80 @@ void checkStyle(const char* text, ScanResult* r) {
     if (letters >= 20 && capitals * 100 / letters > 50) r->styleScore += 10;
     if (exclamations >= 3) r->styleScore += 5;
 }
+// ============================================================
+// SECTION 5: Risk score and report  
+// ============================================================
+// Run all the checks on one message
+void analyzeMessage(const char* message, ScanResult* r) {
+    memset(r, 0, sizeof(ScanResult));             // start with all zeros
+
+    char lower[MAX_TEXT];                         // a lowercase copy for matching
+    strncpy(lower, message, MAX_TEXT - 1);
+    lower[MAX_TEXT - 1] = '\0';
+    toLowerCase(lower);
+
+    checkKeywords(lower, r);
+    checkLinks(lower, r);
+    checkStyle(message, r);
+    calculateRisk(r);
+}
+
+// Add up the points, give a combo bonus, and decide the verdict
+void calculateRisk(ScanResult* r) {
+    // Combo bonus: scams usually mix several tricks together
+    int tricks = 0;
+    for (int i = 0; i < NUM_CATEGORIES; i++) {
+        tricks += r->categoryHit[i];
+    }
+    if (tricks >= 4)      r->comboBonus = 25;
+    else if (tricks == 3) r->comboBonus = 15;
+    else if (tricks == 2) r->comboBonus = 8;
+
+    r->totalScore = r->keywordScore + r->linkScore + r->styleScore + r->comboBonus;
+
+    r->percent = r->totalScore * 100 / MAX_POINTS;
+    if (r->percent > 100) r->percent = 100;
+
+    if (r->percent <= 30)      strcpy(r->verdict, "SAFE");
+    else if (r->percent <= 60) strcpy(r->verdict, "SUSPICIOUS");
+    else                       strcpy(r->verdict, "LIKELY SCAM");
+}
+
+// Print the result on the screen
+void showReport(const char* message, const ScanResult* r) {
+    cout << "\n=============== SCAN REPORT ===============\n";
+    cout << "Message: " << message << "\n\n";
+
+    cout << "Risk   : [";
+    for (int i = 0; i < 20; i++) {
+        cout << (i < r->percent / 5 ? '#' : '-');       // 20 boxes = 100%
+    }
+    cout << "] " << r->percent << "%\n";
+    cout << "Verdict: " << r->verdict << "\n";
+
+    cout << "\nScam words found: " << r->foundCount << "\n";
+    for (int i = 0; i < r->foundCount; i++) {
+        const Keyword* k = r->found[i];
+        cout << "  - " << k->word << "  (" << CATEGORY_NAMES[k->category]
+             << ", +" << k->weight << ")\n";
+    }
+
+    cout << "\nPoints: keywords " << r->keywordScore
+         << ", links " << r->linkScore
+         << ", writing style " << r->styleScore
+         << ", combo bonus " << r->comboBonus
+         << " = " << r->totalScore << "\n";
+
+    cout << "\nAdvice:\n";
+    if (r->percent > 60) {
+        cout << "  * Do NOT click any link or open any attachment.\n";
+        cout << "  * Never share your OTP, PIN, password or CNIC.\n";
+        cout << "  * Do not send money. Block the sender.\n";
+    } else if (r->percent > 30) {
+        cout << "  * Be careful. Check the sender before you click anything.\n";
+        cout << "  * Contact the company using its official number.\n";
+    } else {
+        cout << "  * Looks safe, but never share your OTP or PIN with anyone.\n";
+    }
+    cout << "===========================================\n";
+}
