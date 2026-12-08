@@ -117,3 +117,47 @@ const Keyword LINK_MARKERS[] = {
     {".xyz", 10, 4}, {".top", 10, 4}, {".click", 10, 4}, {".tk", 10, 4}
 };
 const int LINK_MARKER_COUNT = sizeof(LINK_MARKERS) / sizeof(LINK_MARKERS[0]);
+
+// ============================================================
+// SECTION 3: Text matching with pointers   (Member B)
+// ============================================================
+// Change a whole string to lowercase by walking a pointer over it
+void toLowerCase(char* text) {
+    for (char* p = text; *p != '\0'; p++) {
+        *p = (char)tolower((unsigned char)*p);
+    }
+}
+
+// Is this character a letter or a digit?
+bool isWordChar(char c) {
+    return isalnum((unsigned char)c) != 0;
+}
+
+// Look for 'pattern' inside 'text'. Returns a pointer to it, or nullptr.
+// If wholeWord is true, "win" is NOT found inside "window".
+const char* findText(const char* text, const char* pattern, bool wholeWord) {
+    int len = (int)strlen(pattern);
+    for (const char* p = text; *p != '\0'; p++) {
+        if (strncmp(p, pattern, len) != 0) continue;
+        if (wholeWord) {
+            if (p != text && isWordChar(*(p - 1))) continue;   // letter before it
+            if (isWordChar(*(p + len))) continue;              // letter after it
+        }
+        return p;
+    }
+    return nullptr;
+}
+
+// Check every keyword of the database against the message
+void checkKeywords(const char* lowerText, ScanResult* r) {
+    const Keyword* k = KEYWORDS;                  // pointer to the current keyword
+    for (int i = 0; i < KEYWORD_COUNT; i++, k++) {
+        if (r->foundCount >= MAX_FOUND) break;
+        if (findText(lowerText, k->word, true) != nullptr) {
+            r->found[r->foundCount] = k;          // remember a pointer to it
+            r->foundCount++;
+            r->keywordScore += k->weight;
+            r->categoryHit[k->category] = 1;
+        }
+    }
+}
