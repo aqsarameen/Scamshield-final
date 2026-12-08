@@ -161,3 +161,35 @@ void checkKeywords(const char* lowerText, ScanResult* r) {
         }
     }
 }
+
+// ============================================================
+// SECTION 4: Link check and writing style check  
+// ============================================================
+// Give points for risky parts of web addresses (maximum 40 points)
+void checkLinks(const char* lowerText, ScanResult* r) {
+    const Keyword* m = LINK_MARKERS;
+    for (int i = 0; i < LINK_MARKER_COUNT; i++, m++) {
+        if (findText(lowerText, m->word, false) != nullptr) {
+            r->linkScore += m->weight;
+        }
+    }
+    if (r->linkScore > 40) r->linkScore = 40;
+    if (r->linkScore > 0) r->categoryHit[CAT_LINK] = 1;
+}
+
+// Scammers WRITE IN CAPITALS and use many !!! marks
+void checkStyle(const char* text, ScanResult* r) {
+    int letters = 0, capitals = 0, exclamations = 0;
+
+    for (const char* p = text; *p != '\0'; p++) {
+        if (isalpha((unsigned char)*p)) {
+            letters++;
+            if (isupper((unsigned char)*p)) capitals++;
+        } else if (*p == '!') {
+            exclamations++;
+        }
+    }
+
+    if (letters >= 20 && capitals * 100 / letters > 50) r->styleScore += 10;
+    if (exclamations >= 3) r->styleScore += 5;
+}
