@@ -270,3 +270,63 @@ void showReport(const char* message, const ScanResult* r) {
     }
     cout << "===========================================\n";
 }
+
+// ============================================================
+// SECTION 6: File handling  
+// ============================================================
+// Read a whole text file (for example a saved email) into one string
+bool readFile(const char* filename, char* buffer, int size) {
+    ifstream file(filename);
+    if (!file.is_open()) return false;
+
+    char c;
+    int i = 0;
+    while (file.get(c) && i < size - 1) {
+        if (c == '\n' || c == '\r' || c == '\t') c = ' ';    // make it one line
+        buffer[i++] = c;
+    }
+    buffer[i] = '\0';
+    file.close();
+    return true;
+}
+
+// Add one line to the history file:  time | risk | verdict | message
+void saveToHistory(const char* message, const ScanResult* r) {
+    ofstream file(HISTORY_FILE, ios::app);                   // app = add at the end
+    if (!file.is_open()) {
+        cout << "Could not save history.\n";
+        return;
+    }
+
+    time_t now = time(nullptr);
+    char stamp[20];
+    strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M", localtime(&now));
+
+    char shortMsg[61];                                       // keep the first 60 characters
+    strncpy(shortMsg, message, 60);
+    shortMsg[60] = '\0';
+
+    file << stamp << " | " << r->percent << "% | " << r->verdict
+         << " | " << shortMsg << "\n";
+    file.close();
+}
+
+// Show every line of the history file
+void showHistory() {
+    ifstream file(HISTORY_FILE);
+    if (!file.is_open()) {
+        cout << "\nNo history yet. Scan a message first.\n";
+        return;
+    }
+
+    cout << "\n============== SCAN HISTORY ==============\n";
+    char line[300];
+    int n = 0;
+    while (file.getline(line, 300)) {
+        n++;
+        cout << n << ". " << line << "\n";
+    }
+    if (n == 0) cout << "History is empty.\n";
+    cout << "==========================================\n";
+    file.close();
+}
