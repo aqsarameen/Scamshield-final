@@ -1,0 +1,7 @@
+# compiled program
+scamshield
+scamshield.exe
+*.o
+*.exe
+# scan history is personal data
+history.txt
