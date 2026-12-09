@@ -330,3 +330,99 @@ void showHistory() {
     cout << "==========================================\n";
     file.close();
 }
+// ============================================================
+// SECTION 7: Menu and main()   (Member A)
+// ============================================================
+// A built-in sample email so you can demo option 2 without any file
+const char* SAMPLE_EMAIL =
+    "Subject: URGENT - Your PayPal account is locked  Dear Customer, we detected "
+    "suspicious activity. Your account has been suspended. Verify your identity "
+    "within 24 hours or legal action will be taken. Click here to log in and "
+    "confirm your password: http://192.168.10.5/paypal/login";
+
+// Read one line from the keyboard safely. Returns false if the input ended.
+bool readLine(char* buffer, int size) {
+    cin.getline(buffer, size);
+    if (cin.eof()) return false;
+    if (cin.fail()) {                 // the line was too long
+        cin.clear();
+        cin.ignore(100000, '\n');
+    }
+    return true;
+}
+
+// Analyse a message, show the report and save it to history
+void scanAndShow(const char* message) {
+    ScanResult result;
+    analyzeMessage(message, &result);
+    showReport(message, &result);
+    saveToHistory(message, &result);
+    cout << "(Saved to " << HISTORY_FILE << ")\n";
+}
+
+void showHowItWorks() {
+    cout << "\n---------- HOW SCORING WORKS ----------\n";
+    cout << "1. The message is searched for scam words. Each word has danger points.\n";
+    cout << "2. Risky links (bit.ly, http, .xyz ...) add points.\n";
+    cout << "3. WRITING IN CAPITALS and many !!! add points.\n";
+    cout << "4. Combo bonus: using several tricks together (prize + urgency + link)\n";
+    cout << "   adds extra points.\n";
+    cout << "5. Risk % = total points / " << MAX_POINTS << " (maximum 100%)\n";
+    cout << "   0-30% SAFE    31-60% SUSPICIOUS    61-100% LIKELY SCAM\n";
+    cout << "Note: this is keyword based. It can flag a real message and miss a\n";
+    cout << "new kind of scam, so always double check.\n";
+    cout << "---------------------------------------\n";
+}
+int main() {
+    char message[MAX_TEXT];
+    char input[100];
+    bool running = true;
+
+    cout << "ScamShield ready. " << KEYWORD_COUNT << " scam keywords loaded.\n";
+
+    while (running) {
+        cout << "\n====== SCAMSHIELD ======\n";
+        cout << " 1. Scan a message\n";
+        cout << " 2. Scan an email (from a text file)\n";
+        cout << " 3. View scan history\n";
+        cout << " 4. How the scoring works\n";
+        cout << " 5. Exit\n";
+        cout << "Enter your choice (1-5): ";
+        if (!readLine(input, 100)) break;
+
+        int choice = atoi(input);
+
+        if (choice == 1) {
+            cout << "Paste the message on ONE line and press Enter:\n> ";
+            if (!readLine(message, MAX_TEXT)) break;
+            if (message[0] == '\0') cout << "No text entered.\n";
+            else scanAndShow(message);
+        }
+        else if (choice == 2) {
+            cout << "Email file name (press Enter to use the built-in sample email): ";
+            if (!readLine(input, 100)) break;
+            if (input[0] == '\0') {
+                scanAndShow(SAMPLE_EMAIL);
+            } else if (readFile(input, message, MAX_TEXT) && message[0] != '\0') {
+                scanAndShow(message);
+            } else {
+                cout << "Could not read that file (or it is empty).\n";
+            }
+        }
+        else if (choice == 3) {
+            showHistory();
+        }
+        else if (choice == 4) {
+            showHowItWorks();
+        }
+        else if (choice == 5) {
+            running = false;
+        }
+        else {
+            cout << "Invalid choice. Please enter a number from 1 to 5.\n";
+        }
+    }
+
+    cout << "\nStay safe online. Goodbye!\n";
+    return 0;
+}
